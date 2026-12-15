@@ -1,16 +1,18 @@
 <p align="center"><img src="docs/icon.png" alt="Mova" width="112"></p>
 <h1 align="center">Mova</h1>
-<p align="center">把喜欢的视频，放到 Mac 桌面和锁屏上。</p>
+<p align="center">Play your favorite videos on your Mac desktop and Lock Screen.</p>
 <p align="center">SwiftUI · AVFoundation · Apple Silicon · MIT</p>
-<p align="center"><a href="#安装">安装</a> · <a href="#使用">使用</a> · <a href="docs/English.md">English</a> · <a href="PROGRESS.md">实测记录</a></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="#install">Install</a> · <a href="#use-mova">Use Mova</a> · <a href="PROGRESS.md">Test notes (中文)</a></p>
 
-Mova 是一款轻量的 macOS 动态壁纸应用。拖入视频，调整画面，点一次应用。关闭编辑器后，系统墙纸扩展继续播放。
+Mova is a lightweight video wallpaper app for macOS. Drop in a video, adjust the framing, and apply it. The wallpaper extension keeps playing after you close the editor.
 
-本机实测编辑器、扩展宿主和两项后台服务合计约 **2.47 MiB**，不含视频、开发工具和构建缓存。
+The editor, extension host, and two background services total **2.47 MiB** in our [tested build](PROGRESS.md), excluding videos, developer tools, and build caches.
 
-## 安装
+## Install
 
-适用于 Apple Silicon Mac，目标系统 macOS 26 及以上。界面为简体中文。当前提供源码安装，使用本机签名，未经过 Apple 公证。需要 Git、Python 3、Swift 和 macOS 26 或更新的 SDK。未安装开发工具时，先运行 `xcode-select --install` 并等待安装完成。
+Mova targets Apple Silicon Macs running macOS 26 or later. The app interface is in Simplified Chinese. Builds are signed locally and have not been notarized by Apple.
+
+You'll need Git, Python 3, Swift, and the macOS 26 SDK or newer. If you don't have Apple's Command Line Tools, run `xcode-select --install` and wait for installation to finish.
 
 ```sh
 git clone https://github.com/JiaanWang123/Mova.git
@@ -18,34 +20,36 @@ cd Mova
 ./scripts/setup.sh
 ```
 
-首次构建会从 GitHub 获取 [Phosphene 的固定提交](NOTICE.md)。安装脚本将 Mova 和 MovaProvider 放入 `/Applications`，注册墙纸扩展，配置用户级电源与航拍同步服务，然后打开编辑器。请使用有权写入应用程序目录的登录用户运行，无需 sudo。更新时退出编辑器，执行 `git pull --ff-only` 后重新运行安装脚本。
+The first build fetches a [pinned revision of Phosphene](NOTICE.md) from GitHub. The installer places Mova and MovaProvider in `/Applications`, registers the wallpaper extension, sets up two per-user services for power management and aerial imports, and opens the editor. Run it from a signed-in account with write access to `/Applications`, without `sudo`.
 
-> Mova 使用 macOS 私有墙纸接口，系统升级可能影响兼容性。首次从其他墙纸切到 Mova 时，会备份并更新桌面选择，重新加载当前用户的 WallpaperAgent，桌面可能短暂刷新。安装前建议先阅读[工作原理](#工作原理)。
+To update, quit the editor, run `git pull --ff-only` in the repository, then run `./scripts/setup.sh` again.
 
-## 使用
+> Mova uses private macOS wallpaper APIs that may change after a system update. When you switch from another provider using the editor, Mova backs up your desktop settings, updates the wallpaper selection, and reloads WallpaperAgent. Your desktop may briefly refresh.
 
-1. 拖入本地视频，或点媒体库的 **+** 选择文件、输入路径。也可以使用本机已下载且同步完成的 Apple 航拍。
-2. 预览视频，调整速度、缩放以及填充或适应方式。点 **应用到桌面与锁屏** 保存该视频的设置。
-3. 在 **系统设置 → 墙纸 → Mova 动态墙纸** 中点「全部显示」展开图库，点「更少内容」收起。随时可以改回 Apple 墙纸，Mova 不会自动切回。
+## Use Mova
 
-| 播放模式 | 接电 | 电池供电 |
+1. Drag in a local video or click **+** in the library to choose a file or enter a path. Mova also imports Apple aerials already downloaded on your Mac.
+2. Preview the video and adjust playback speed, zoom, and how the image fits the screen. Click **应用到桌面与锁屏** (Apply to Desktop and Lock Screen) to save the settings for that video.
+3. Go to **System Settings → Wallpaper → Mova 动态墙纸**. Choose **Show All** to expand the gallery or **Show Less** to collapse it. If you switch to an Apple wallpaper, Mova respects that choice.
+
+| Playback mode | Plugged in | On battery |
 | --- | --- | --- |
-| 智能节能（默认） | 播放 | 冻结当前画面 |
-| 持续播放 | 播放 | 播放 |
-| 手动暂停 | 暂停 | 暂停 |
+| Smart energy saving (default) | Play | Hold the current frame |
+| Continuous | Play | Play |
+| Manual pause | Pause | Pause |
 
-电源服务还会在锁屏时请求保持亮屏。接电期间持续请求，使用电池时最多十分钟。即使切换到其他墙纸，服务仍会运行。
+While your Mac is locked, the power service asks macOS to keep the display awake for as long as the Mac is plugged in, or for up to ten minutes on battery. This service remains active even when you select another wallpaper.
 
-## 工作原理
+## How it works
 
-- [编辑器](src/App/Mova.swift) 和 [图库](src/App/Gallery.swift) 保存原始路径。同卷优先硬链接，无法建立链接时需先应用一次以准备副本。移除原片后，只要硬链接存在，磁盘空间仍会被占用。
-- [墙纸扩展](src/Wallpaper/Engine.swift) 以 AVQueuePlayer 共享播放时间线，按显示器分配输出。换片时等待新画面就绪再替换。重启扩展后从头播放。
-- [桌面选择](src/App/WallpaperStore.swift) 仅在统一分配下切换提供方，保留独立的屏保设置。如果各屏幕或空间单独设置，请在系统设置中选择。当前播放引擎只支持各屏共用一个视频。
-- 应用数据和备份位于 `~/Library/Application Support/Mova`，扩展数据位于 `~/Library/Containers/local.mova.app.wallpaper/Data/Documents`。切换提供方前的桌面备份为 `backups/last-desktop.plist`。视频和配置均留在本机。
+- The [editor](src/App/Mova.swift) and [gallery](src/App/Gallery.swift) keep the original file paths. Mova uses hard links on the same volume when possible. Otherwise, applying a video prepares a copy. Removing the original file only frees disk space once all hard links are gone.
+- The [wallpaper extension](src/Wallpaper/Engine.swift) uses one AVQueuePlayer timeline with separate outputs for each display. It waits for the next video to be ready before switching. Restarting the extension starts playback from the beginning.
+- The [desktop integration](src/App/WallpaperStore.swift) switches providers only when all displays and Spaces share a wallpaper. It preserves separate screen saver settings. For individual assignments, use System Settings. All Mova displays currently share one video.
+- App data and backups live in `~/Library/Application Support/Mova`. The most recent desktop backup is `backups/last-desktop.plist` inside that directory. Extension data lives in `~/Library/Containers/local.mova.app.wallpaper/Data/Documents`. Your videos and settings stay on your Mac.
 
-## 开发与卸载
+## Development
 
-只编译和测试，不安装、不切换当前墙纸：
+Build and run smoke tests without installing the app or changing your wallpaper.
 
 ```sh
 ./scripts/app.sh
@@ -53,6 +57,10 @@ cd Mova
 ./tests/smoke.sh
 ```
 
-安装后可运行 `python3 scripts/service.py status` 查看服务状态。卸载时先在系统设置中选回 Apple 墙纸，退出 Mova，在源码目录运行 `python3 scripts/service.py disable`，再将 Mova 和 MovaProvider 移到废纸篓。媒体库和备份会保留。确认原片可用后再按需清理数据。
+After installation, run `python3 scripts/service.py status` to check the background services.
 
-[MIT 许可](LICENSE) · [第三方声明](NOTICE.md) · [维护约定](AGENTS.md)
+## Uninstall
+
+Select an Apple wallpaper in System Settings and quit Mova. Run `python3 scripts/service.py disable` from the repository, then move Mova and MovaProvider to the Trash. Your library and backups remain on disk. Verify that your original videos are accessible before removing any saved data.
+
+[MIT license](LICENSE) · [Third-party notices](NOTICE.md) · [Maintenance guide](AGENTS.md)
