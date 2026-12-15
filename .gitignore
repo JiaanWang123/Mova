@@ -1,0 +1,21 @@
+.build/
+.DS_Store
+__pycache__/
+*.pyc
+*.app/
+*.appex/
+*.mov
+*.mp4
+*.m4v
+*.zip
+.env
+.env.*
+*.p12
+*.mobileprovision
+# Local migration and rollback tools
+/scripts/host.py
+/scripts/migrate.py
+/scripts/stage*.sh
+/scripts/swap.sh
+/scripts/restore.sh
+/src/MovaPlayback.swift
