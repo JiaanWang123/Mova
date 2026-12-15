@@ -18,7 +18,7 @@ cd Mova
 ./scripts/setup.sh
 ```
 
-首次构建会从 GitHub 获取 [Phosphene 的固定提交](NOTICE.md)。安装脚本将 Mova 和 MovaProvider 放入 `/Applications`，注册墙纸扩展，配置用户级电源与航拍同步服务，然后打开编辑器。请使用有权写入应用程序目录的登录用户运行，无需 sudo。更新时退出编辑器，执行 `git pull --ff-only` 后重新运行安装脚本。
+首次构建会从 GitHub 获取 [Phosphene 的固定提交](NOTICE.md)。安装脚本将 Mova 和 MovaProvider 放入 `~/Applications`，注册墙纸扩展，配置用户级电源与航拍同步服务，然后打开编辑器。请以当前登录用户运行，无需 sudo。安装器可将当前用户拥有的旧版从 `/Applications` 迁入个人应用目录，并替换指向旧版的软链接。遇到重复安装或其他链接会停止。更新时退出编辑器，执行 `git pull --ff-only` 后重新运行安装脚本。
 
 > Mova 使用 macOS 私有墙纸接口，系统升级可能影响兼容性。首次从其他墙纸切到 Mova 时，会备份并更新桌面选择，重新加载当前用户的 WallpaperAgent，桌面可能短暂刷新。安装前建议先阅读[工作原理](#工作原理)。
 
@@ -42,6 +42,8 @@ cd Mova
 - [墙纸扩展](src/Wallpaper/Engine.swift) 以 AVQueuePlayer 共享播放时间线，按显示器分配输出。换片时等待新画面就绪再替换。重启扩展后从头播放。
 - [桌面选择](src/App/WallpaperStore.swift) 仅在统一分配下切换提供方，保留独立的屏保设置。如果各屏幕或空间单独设置，请在系统设置中选择。当前播放引擎只支持各屏共用一个视频。
 - 应用数据和备份位于 `~/Library/Application Support/Mova`，扩展数据位于 `~/Library/Containers/local.mova.app.wallpaper/Data/Documents`。切换提供方前的桌面备份为 `backups/last-desktop.plist`。视频和配置均留在本机。
+- 构建依赖和临时适配文件放在 `~/Library/Caches/Mova`。扩展临时预览图使用沙盒内的 `Library/Caches/Mova`。限长日志 `~/Library/Logs/Mova/extension.log` 与沙盒日志为同一文件的硬链接。偏好设置由 macOS 管理。
+- `~/Library/LaunchAgents` 中两个用户服务从 `~/Library/Application Support/Mova/bin` 运行。MovaProvider 用于注册扩展，请与 Mova 一同保留。更新正在使用的扩展可能重载 WallpaperAgent 并重新开始播放。
 
 ## 开发与卸载
 
@@ -53,6 +55,6 @@ cd Mova
 ./tests/smoke.sh
 ```
 
-安装后可运行 `python3 scripts/service.py status` 查看服务状态。卸载时先在系统设置中选回 Apple 墙纸，退出 Mova，在源码目录运行 `python3 scripts/service.py disable`，再将 Mova 和 MovaProvider 移到废纸篓。媒体库和备份会保留。确认原片可用后再按需清理数据。
+安装后可运行 `python3 scripts/service.py status` 查看服务状态。卸载时先在所有屏幕和空间选回 Apple 墙纸，退出 Mova，在源码目录运行 `./scripts/uninstall.sh`。脚本注销用户级应用和扩展，停用两个启动项，并将应用移到 `~/Library/Application Support/Mova/backups` 下的独立备份目录。媒体库、偏好设置、日志、缓存和桌面备份均保留。
 
 [MIT 许可](LICENSE) · [第三方声明](NOTICE.md) · [维护约定](AGENTS.md)

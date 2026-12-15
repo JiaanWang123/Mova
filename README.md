@@ -20,7 +20,7 @@ cd Mova
 ./scripts/setup.sh
 ```
 
-The first build fetches a [pinned revision of Phosphene](NOTICE.md) from GitHub. The installer places Mova and MovaProvider in `/Applications`, registers the wallpaper extension, sets up two per-user services for power management and aerial imports, and opens the editor. Run it from a signed-in account with write access to `/Applications`, without `sudo`.
+The first build fetches a [pinned revision of Phosphene](NOTICE.md) from GitHub. The installer places Mova and MovaProvider in `~/Applications`, registers the wallpaper extension, sets up two per-user services for power management and aerial imports, and opens the editor. Run as the signed-in user without `sudo`. The installer can migrate an existing user-owned pair from `/Applications` and replace a shortcut pointing there. It stops on conflicting bundles or unrelated links.
 
 To update, quit the editor, run `git pull --ff-only` in the repository, then run `./scripts/setup.sh` again.
 
@@ -46,6 +46,8 @@ While your Mac is locked, the power service asks macOS to keep the display awake
 - The [wallpaper extension](src/Wallpaper/Engine.swift) uses one AVQueuePlayer timeline with separate outputs for each display. It waits for the next video to be ready before switching. Restarting the extension starts playback from the beginning.
 - The [desktop integration](src/App/WallpaperStore.swift) switches providers only when all displays and Spaces share a wallpaper. It preserves separate screen saver settings. For individual assignments, use System Settings. All Mova displays currently share one video.
 - App data and backups live in `~/Library/Application Support/Mova`. The most recent desktop backup is `backups/last-desktop.plist` inside that directory. Extension data lives in `~/Library/Containers/local.mova.app.wallpaper/Data/Documents`. Your videos and settings stay on your Mac.
+- Build dependencies and temporary adapters use `~/Library/Caches/Mova`. The sandbox uses its own `Library/Caches/Mova` for disposable previews. The bounded extension log at `~/Library/Logs/Mova/extension.log` is a hard link to the sandbox log. macOS manages app preferences.
+- The two LaunchAgents in `~/Library/LaunchAgents` run helpers from `~/Library/Application Support/Mova/bin`. MovaProvider is a registration host. Keep it next to Mova. An update may reload WallpaperAgent and restart playback if Mova is active.
 
 ## Development
 
@@ -61,6 +63,6 @@ After installation, run `python3 scripts/service.py status` to check the backgro
 
 ## Uninstall
 
-Select an Apple wallpaper in System Settings and quit Mova. Run `python3 scripts/service.py disable` from the repository, then move Mova and MovaProvider to the Trash. Your library and backups remain on disk. Verify that your original videos are accessible before removing any saved data.
+Choose an Apple wallpaper for all displays and Spaces, quit Mova, then run `./scripts/uninstall.sh` in the repository. It unregisters the per-user apps, disables both LaunchAgents and moves the bundles into a separate installation backup under `~/Library/Application Support/Mova/backups`. It preserves media, preferences, logs, caches and desktop backups.
 
 [MIT license](LICENSE) · [Third-party notices](NOTICE.md) · [Maintenance guide](AGENTS.md)

@@ -5,4 +5,4 @@ app=$(plutil -extract app raw "$config")
 extName=$(plutil -extract executable raw "$config")
 identifier=$(plutil -extract identifier raw "$config")
 backend="$base/backend"
-[[ "$app" == /Applications/*.app && "$extName" == [a-zA-Z]* && "$extName" != */* ]]
+[[ ( "$app" == "$HOME/Applications/"*.app || "$app" == /Applications/*.app ) && "$extName" == [a-zA-Z]* && "$extName" != */* ]]

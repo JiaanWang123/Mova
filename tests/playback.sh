@@ -16,7 +16,8 @@ restore() {
  fi
 }
 pid=$(pgrep -x "$extName")
-before=$(wc -l <extension.log)
+log="$HOME/Library/Logs/Mova/extension.log"
+before=$(wc -l <"$log")
 trap restore EXIT
 touch frame-power-battery
 notifyutil -p local.frame-power.changed
@@ -32,7 +33,7 @@ restore
 trap - EXIT
 sleep 1
 [[ "$(pgrep -x "$extName")" == "$pid" ]]
-tail -n +$((before+1)) extension.log |grep -E "FramePower|rate="
+tail -n +$((before+1)) "$log" |grep -E "FramePower|rate="
 
 if [[ "${1:-}" == --frames ]]; then
     resumed=$("$probe" "${app:t:r}" sample)

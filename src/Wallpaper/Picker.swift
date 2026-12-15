@@ -14,7 +14,7 @@ private actor Cover {
         let movie = documents.appendingPathComponent(s.slot)
         let info = try FileManager.default.attributesOfItem(atPath:movie.path)
         let inode = info[.systemFileNumber] as? NSNumber ?? 0
-        let folder = documents.appendingPathComponent("Picker")
+        let folder = FileManager.default.urls(for:.cachesDirectory,in:.userDomainMask)[0].appendingPathComponent("Mova/Picker")
         try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
         let url = folder.appendingPathComponent("\(inode).jpg")
         if !FileManager.default.fileExists(atPath:url.path) {

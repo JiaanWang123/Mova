@@ -1,7 +1,7 @@
 #!/bin/zsh
 set -euo pipefail
 cd "${0:A:h:h}"
-dep="$HOME/Library/Application Support/Mova/backend/phosphene"
+dep="$HOME/Library/Caches/Mova/phosphene"
 rev=9ecb15285555326b25d76d1d54ee166b3d5b153c
 mkdir -p .build "${dep:h}"
 if [[ ! -d "$dep/.git" ]]; then
@@ -10,7 +10,7 @@ fi
 if ! git -C "$dep" cat-file -e "$rev^{commit}" 2>/dev/null; then
     git -C "$dep" fetch --depth=1 --no-tags https://github.com/kageroumado/phosphene.git "$rev"
 fi
-tmp=$(mktemp -d "$HOME/Library/Application Support/Mova/backend/bridge.XXXXXXXX")
+tmp=$(mktemp -d "$HOME/Library/Caches/Mova/bridge.XXXXXXXX")
 trap 'python3 -c "import shutil,sys; shutil.rmtree(sys.argv[1])" "$tmp"' EXIT
 git -C "$dep" archive "$rev" PhospheneExtension LICENSE | tar xf - -C "$tmp"
 bridge="$tmp/PhospheneExtension"

@@ -7,7 +7,11 @@ private let logQueue = DispatchQueue(label: "local.mova.log")
 func traceLog(_ text: String) {}
 func extensionLog(_ text: String) {
     logQueue.async {
-        let file = documents.appendingPathComponent("extension.log")
+        let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Mova")
+        let file = folder.appendingPathComponent("extension.log")
+        if !FileManager.default.fileExists(atPath:folder.path) {
+            try? FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
+        }
         let data = Data("\(Date()) \(getpid()) \(text)\n".utf8)
         guard let f = try? FileHandle(forWritingTo: file) else { try? data.write(to: file); return }
         defer { try? f.close() }

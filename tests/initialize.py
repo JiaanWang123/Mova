@@ -27,3 +27,24 @@ with tempfile.TemporaryDirectory() as temp:
     else:
         raise AssertionError("Unexpected backend overwritten")
     print("PASS empty library, repeat install, incompatible backend")
+
+with tempfile.TemporaryDirectory() as temp:
+    home = Path(temp)
+    base = home / "Library/Application Support/Mova"
+    base.mkdir(parents=True)
+    config = base / "backend.json"
+    old = dict(NATIVE, app="/Applications/Mova.app", custom="keep")
+    config.write_text(json.dumps(old))
+    docs = home / "Library/Containers" / NATIVE["identifier"] / "Data/Documents"
+    (docs / "Picker").mkdir(parents=True)
+    (docs / "extension.log").write_text("previous")
+    (docs / "selection.json").write_text("untouched")
+    initialize(home)
+    initialize(home)
+    assert json.loads(config.read_text()) == dict(old, app=str(home / "Applications/Mova.app"))
+    assert json.loads(next((base / "backups").glob("config.*/backend.json")).read_text()) == old
+    log = home / "Library/Logs/Mova/extension.log"
+    assert log.read_text() == "previous" and log.samefile(docs.parent / "Library/Logs/Mova/extension.log")
+    assert (docs.parent / "Library/Caches/Mova/Picker").is_dir()
+    assert (docs / "selection.json").read_text() == "untouched"
+    print("PASS path migration, backup, sandbox log and cache")

@@ -1,6 +1,6 @@
 """Manage user-level services, keeping source out of the runtime directory."""
 from pathlib import Path
-import os, plistlib, shutil, subprocess, sys
+import os, plistlib, shutil, subprocess, sys, tempfile
 
 home = Path.home()
 root = Path(__file__).resolve().parents[1]
@@ -18,6 +18,7 @@ def launch(*args, check=True):
     return subprocess.run(["launchctl", *args], check=check, capture_output=True, text=True)
 
 def service(task):
+    archive = None
     for name,(binary,opts) in jobs.items():
         label = "local.mova." + name
         plist = agents / (label+".plist")
@@ -35,7 +36,11 @@ def service(task):
         if result.returncode==0:
             launch("bootout", job)
         if task=="disable":
-            if plist.exists(): plist.replace(base/plist.name)
+            if plist.exists():
+                if archive is None:
+                    (base/"backups").mkdir(parents=True, exist_ok=True)
+                    archive = Path(tempfile.mkdtemp(prefix="agents.", dir=base/"backups"))
+                plist.rename(archive/plist.name)
             continue
         dest.with_suffix(".new").replace(dest)
         config = dict(Label=label,ProgramArguments=[str(dest)],ProcessType="Background",

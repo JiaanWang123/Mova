@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "${0:A:h:h}"
 python3 -B tests/initialize.py
+python3 -B tests/locations.py
 mkdir -p .build
 swiftc -parse-as-library src/Settings.swift src/App/{Library,Gallery,WallpaperStore}.swift tests/Desktop.swift -o .build/desktop-test
 .build/desktop-test

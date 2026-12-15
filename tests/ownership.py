@@ -23,6 +23,9 @@ host = Path(config["app"]).stem
 renderer = pid(config["executable"])
 require(renderer.isdigit(), "Expected a single renderer")
 if config["identifier"] == "local.mova.app.wallpaper":
+    expected = home / "Applications/MovaProvider.app/Contents/Extensions/MovaWallpaper.appex/Contents/MacOS" / config["executable"]
+    process = subprocess.check_output(["ps", "-p", renderer, "-o", "comm="], text=True).strip()
+    require(Path(process) == expected, "Unexpected renderer location: " + process)
     store = plistlib.loads((support/"com.apple.wallpaper/Store/Index.plist").read_bytes())
     choices = store["AllSpacesAndDisplays"]["Desktop"]["Content"]["Choices"]
     require(not store.get("Displays") and not store.get("Spaces"), "Split assignments require per-display verification")
